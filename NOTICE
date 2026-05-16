@@ -1,0 +1,18 @@
+dgm-runner
+Copyright 2026 Crows12138
+
+Methodology distilled from the reference implementation at
+https://github.com/Crows12138/evolving-coding-agent (Apache 2.0), which
+itself forks from https://github.com/SafeRL-Lab/nano-claude-code.
+
+This library re-implements the DGM (Darwin Gödel Machine) evolution
+mechanics as a generic, agent-agnostic Python package:
+  - Random-variable framing of eval results (N runs, median + spread)
+  - LCB (lower confidence bound) decision metric
+  - Train/holdout split for unbiased scoring
+  - PROTECTED_FILES git-checkout enforcement
+  - Stale-result detection for crashed eval subprocesses
+
+The original DGM concept is described in Sakana AI's paper:
+"Darwin Gödel Machine: Open-Ended Evolution of Self-Improving Agents"
+(https://arxiv.org/abs/2504.08066).
