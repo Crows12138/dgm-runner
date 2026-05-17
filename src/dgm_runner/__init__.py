@@ -23,7 +23,7 @@ from .metrics import AggregatedMetrics, SplitMetrics, SubsetMetrics
 from .runner import DGMRunner, RunResult, GenerationRecord
 from .protected import enforce_protected
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 __all__ = [
     # Main entry

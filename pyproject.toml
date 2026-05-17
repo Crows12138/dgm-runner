@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "dgm-runner"
-version = "0.1.0"
+version = "0.1.1"
 description = "Self-evolving system library based on the Darwin Gödel Machine methodology. BYO-evaluator + BYO-editor."
 readme = "README.md"
 requires-python = ">=3.10"

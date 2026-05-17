@@ -167,7 +167,25 @@ class DGMRunner:
                 continue
 
             self._emit(f"evolver running on {len(visible_failures)} failures...")
-            changed = self.evolver.evolve(visible_failures, self.evolvable_files)
+            try:
+                changed = self.evolver.evolve(visible_failures, self.evolvable_files)
+            except Exception as e:
+                # Evolver crashed (e.g. LLM connection died). Don't lose progress
+                # from earlier generations — restore the pre-evolve snapshot,
+                # log the error, and exit the loop cleanly. The caller still
+                # gets a RunResult with `history` populated up to this point,
+                # so save_history() can persist what we have.
+                self._emit(
+                    f"EVOLVER CRASHED in gen {gen}: "
+                    f"{type(e).__name__}: {str(e)[:300]}"
+                )
+                self._emit("restoring pre-evolve snapshot and stopping evolution")
+                self._restore(pre_evolve)
+                history.append(GenerationRecord(
+                    generation=gen, phase="evolved", metrics=metrics,
+                    decision="crashed",
+                ))
+                break
 
             # 4. protected enforcement
             illegal = enforce_protected(self.protected_files, self.cwd)
@@ -228,13 +246,25 @@ class DGMRunner:
         self.on_event(msg)
 
     def _eval_n(self) -> tuple[AggregatedMetrics, list[TaskResult], list[list[TaskResult]]]:
-        """Run eval N times, aggregate metrics, pick representative results."""
+        """Run eval N times, aggregate metrics, pick representative results.
+
+        If a single eval run raises, treat it as worst-case (empty results)
+        instead of propagating — N>1 means we have other samples to rely on,
+        and even at N=1 the caller's decision logic handles 0% gracefully.
+        """
         all_runs: list[list[TaskResult]] = []
         splits: list[SplitMetrics] = []
         for i in range(self.n_per_eval):
             if self.n_per_eval > 1:
                 self._emit(f"  run {i + 1}/{self.n_per_eval}")
-            results = self.eval_runner.run()
+            try:
+                results = self.eval_runner.run()
+            except Exception as e:
+                self._emit(
+                    f"EVAL CRASHED in run {i + 1}: "
+                    f"{type(e).__name__}: {str(e)[:200]} — treating as worst-case"
+                )
+                results = []
             all_runs.append(results)
             splits.append(SplitMetrics.from_results(results, self.holdout_tasks))
 
